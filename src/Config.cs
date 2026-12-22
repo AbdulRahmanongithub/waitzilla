@@ -19,11 +19,12 @@ public class Config
     public string side = "right", song = "", dancer1 = "", dancer2 = "", dance = "stickfight";
     public string dancer3 = "", dancer4 = "", dancer5 = "", dancer6 = "";
     public bool cut1 = true, cut2 = true, cut3 = true, cut4 = true, cut5 = true, cut6 = true, auto = true;
+    public bool asked;            // the first-run question about connecting AI agents has been shown
     public List<string> apps = new List<string>();   // show the dancers only over these programs (process names); empty means everywhere
     public double posX = -1, posY = 1;               // place on the screen: 0 is left or top, 1 is right or bottom
     public bool mute;
     public string app = "";       // older settings files had one program and a side; Load moves them over
-    public string trigger = "";   // start with Claude only when the message has this word; empty means every message
+    public string trigger = "";   // start by itself only when the message has this word; empty means every message
     public List<CustomDance> dances = new List<CustomDance>();
     public List<CustomFight> fights = new List<CustomFight>();
     public List<VideoClip> clips = new List<VideoClip>();      // videos the user added

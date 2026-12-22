@@ -8,7 +8,7 @@ Waitzilla plays something fun on your screen while your AI coding agent works, a
 
 ## What it does
 
-- **Starts and stops by itself.** With Claude Code it appears when you send a prompt and leaves when the reply is done.
+- **Starts and stops by itself.** It works with Claude Code, Codex, Gemini CLI, Cursor and GitHub Copilot CLI. It appears when you send a prompt and leaves when the reply is done.
 - **Stickman fights** with swords, guns, a scythe and a giant, drawn live, with sounds timed to every hit.
 - **Make your own fight.** Pick the scenes, their order and the colours, and save as many as you like.
 - **More animations:** Street party, Wheelchair duet, Cat vibe and others. Change the characters or use your own photos and GIFs.
@@ -31,36 +31,45 @@ cd waitzilla
 
 [FFmpeg](https://ffmpeg.org) is optional. It's needed to add your own videos and to match the speed to a song: `winget install ffmpeg`.
 
-## Use it with Claude Code
+## Connect your AI agent
 
-1. Open [`hooks.json`](hooks.json) and replace `C:/path/to/waitzilla` with the folder you cloned into.
-2. Copy its `hooks` into `%USERPROFILE%\.claude\settings.json`. If you already have hooks there, add these next to them.
-3. Send Claude a prompt.
+The first time you open Waitzilla, it finds the AI agents on your computer and asks whether to play while they work. You can switch each one on or off later in **Settings**.
 
-Two switches in **Settings** change this: turn automatic starting off, or have it start only when your message has a certain word.
+| Agent | What Waitzilla changes | Tried with the real agent |
+| --- | --- | --- |
+| Claude Code | `~/.claude/settings.json` | Yes |
+| Codex | `~/.codex/hooks.json` (then type `/hooks` in Codex to trust it) | Not yet |
+| Gemini CLI (0.26 or newer) | `~/.gemini/settings.json` | Not yet |
+| Cursor | `~/.cursor/hooks.json` | Not yet |
+| GitHub Copilot CLI | `~/.copilot/hooks/waitzilla.json` | Not yet |
 
-## Use it with another AI agent
+The ones marked "Not yet" follow each agent's published hook format. If one doesn't work for you, please open an issue.
 
-Any tool that can run a command when it starts and finishes a task can use Waitzilla:
+Your other settings and hooks stay as they are, and a copy of the file is saved next to it as `.before-waitzilla` before the first change. If you move the Waitzilla folder, switch your agents off and on again.
+
+### Any other agent
+
+If your tool can run a command when it starts and finishes a task, give it these. **Settings** has them with the full path, ready to copy.
 
 | When | Run |
 | --- | --- |
 | Work starts | `start.cmd` |
 | Work ends | `stop.cmd` |
 
-If the stop command never comes, it leaves by itself after a while (20 minutes unless you change it). Only Claude Code has been tried so far.
+If the stop command never comes, Waitzilla leaves by itself after a while (20 minutes unless you change it).
 
 ## Privacy
 
-Everything stays on your computer. Waitzilla doesn't go online. The Claude Code hook looks at your message only to check for the start word, if you set one, and doesn't store it.
+Everything stays on your computer. Waitzilla doesn't go online. When an agent starts it, it looks at your message only to check for the start word, if you set one, and doesn't store it.
 
 ## Project layout
 
 | Path | What it is |
 | --- | --- |
 | `src/` | The app (C# and WPF) |
+| `waitzilla.ps1` | What the agents run to start and stop it |
 | `builtin/` | Characters and fight sounds |
-| `installer/` | Makes a one-file installer. Installed copies don't start with Claude yet; use a clone for that |
+| `installer/` | Makes a one-file installer |
 | `make-*.js`, `make-cat.py` | Generate the music, sounds and cat |
 
 ## Credits

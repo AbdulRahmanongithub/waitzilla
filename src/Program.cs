@@ -5,7 +5,7 @@ using System.Windows;
 
 // Waitzilla: fun on the desktop while an AI works. Pick an animation, edit it, choose a song.
 //   Waitzilla.exe             the app window
-//   Waitzilla.exe --overlay   the dancers on the desktop
+//   Waitzilla.exe --overlay   the animation on the desktop
 // For testing: --set-dancer <1-6> <picture>, --set-song <file>, --snapshot <png> <dance id> <beat> <tab 0-3>
 public static class Program
 {
@@ -18,6 +18,7 @@ public static class Program
             using (var m = new Mutex(true, Launcher.MutexName, out first)) if (first) { new Application().Run(new Overlay()); m.ReleaseMutex(); }
             return 0;
         }
+        if (a.Length == 1 && a[0] == "--disconnect") { foreach (var g in Agent.All()) g.Set(false, false); return 0; }   // the uninstaller runs this
         if (a.Length == 5 && a[0] == "--snapshot") { new MainWindow().Snapshot(a[1], a[2], double.Parse(a[3]), int.Parse(a[4])); return 0; }
         if (a.Length > 1)
         {
@@ -28,7 +29,8 @@ public static class Program
         }
         var app = new Application();
         app.DispatcherUnhandledException += (s, e) => { e.Handled = true; MessageBox.Show("Something went wrong: " + e.Exception.Message, "Waitzilla"); };
-        app.Run(new MainWindow());
+        var w = new MainWindow(); w.ContentRendered += delegate { w.Welcome(); };
+        app.Run(w);
         return 0;
     }
 }

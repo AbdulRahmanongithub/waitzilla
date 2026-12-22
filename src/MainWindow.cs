@@ -64,6 +64,8 @@ public class MainWindow : Window
         BuildSettings((Panel)get("Sound"), (Panel)get("Look"), (Panel)get("Timing"), (CheckBox)get("Mute"), (CheckBox)get("Auto"));
         BuildApps((RadioButton)get("Everywhere"), (RadioButton)get("Chosen"), (FrameworkElement)get("AppBox"), (Panel)get("Apps"));
         BuildWord((CheckBox)get("Auto"), (Panel)get("WordBox"), (TextBox)get("Word"));
+        BuildAgents((CheckBox)get("Auto"), (Panel)get("AgentBox"), (Panel)get("Agents"));
+        BuildCommands((TextBox)get("StartCommand"), (Button)get("CopyStart"), (TextBox)get("StopCommand"), (Button)get("CopyStop"));
         ((ContentControl)get("Map")).Content = new PlaceMap(cfg, stage, Save);
         for (int i = 0; i < Dance.MaxPeople; i++) LoadPerson(i);
         ShowDance(true); ShowSongs(); tabs[0].IsChecked = true; ready = true;
@@ -394,8 +396,57 @@ public class MainWindow : Window
         mute.IsChecked = cfg.mute; OnSwitch(mute, delegate { cfg.mute = mute.IsChecked == true; Save(); });
         AddSlider(timing, "Stop by itself after", 5, 60, cfg.maxMinutes, v => Math.Round(v) + " minutes", v => cfg.maxMinutes = Math.Round(v));
         auto.IsChecked = cfg.auto; OnSwitch(auto, delegate { cfg.auto = auto.IsChecked == true; Save(); });
-        if (!File.Exists(Path.Combine(Config.Root, "dance.ps1"))) auto.Visibility = Visibility.Collapsed;   // only useful with the Claude Code hooks
     }
+
+    // ---- AI agents
+    void BuildAgents(CheckBox auto, Panel box, Panel list)
+    {
+        Action fill = null; bool filling = false;
+        fill = delegate
+        {
+            filling = true; list.Children.Clear();
+            foreach (var agent in Agent.All().OrderBy(x => x.Found ? 0 : 1))
+            {
+                var a = agent; bool on = a.On, found = a.Found || on;
+                var c = new CheckBox { Content = found ? a.Name : a.Name + " (not on this computer)", IsChecked = on, IsEnabled = found, Height = 34 }; if (!found) c.Opacity = 0.5;
+                AutomationProperties.SetName(c, "Connect to " + a.Name);
+                OnSwitch(c, delegate
+                {
+                    if (filling) return; bool want = c.IsChecked == true; string problem = a.Set(want);
+                    if (problem != null) { filling = true; c.IsChecked = !want; filling = false; }
+                    Say(problem ?? (want ? (a.Name + " is connected. " + (a.Note != "" ? a.Note : "Restart it if it's open.")) : a.Name + " is disconnected."));
+                });
+                list.Children.Add(c);
+            }
+            filling = false;
+        };
+        fill(); tabs[3].Checked += delegate { fill(); };
+        Action show = delegate { box.IsEnabled = auto.IsChecked == true; box.Opacity = box.IsEnabled ? 1 : 0.4; }; show(); OnSwitch(auto, show);
+    }
+    void BuildCommands(TextBox start, Button copyStart, TextBox stop, Button copyStop)
+    {
+        start.Text = "\"" + Path.Combine(Config.Root, "start.cmd") + "\""; stop.Text = "\"" + Path.Combine(Config.Root, "stop.cmd") + "\"";
+        Action<Button, TextBox> copy = (b, t) => b.Click += delegate
+        {
+            try { Clipboard.SetText(t.Text); Say("Copied."); } catch (System.Runtime.InteropServices.COMException) { Say("Another app is using the clipboard. Try again."); }
+        };
+        copy(copyStart, start); copy(copyStop, stop);
+    }
+    // Asked once, the first time the window opens: other apps' settings are only changed with a yes.
+    public void Welcome()
+    {
+        if (cfg.asked) return; cfg.asked = true; cfg.Save();
+        var ask = Agent.All().Where(a => a.Found && !a.On).ToArray(); if (ask.Length == 0) return;
+        if (MessageBox.Show(this, "Play by itself while these are working?\n\n" + string.Join("\n", ask.Select(a => a.Name)) + "\n\nThis adds Waitzilla to their settings. You can change it any time in Settings.", "Waitzilla", MessageBoxButton.YesNo) == MessageBoxResult.Yes) Connect(ask);
+    }
+    void Connect(Agent[] ask)
+    {
+        var said = new List<string>(); var done = new List<Agent>();
+        foreach (var a in ask) { string problem = a.Set(true); if (problem == null) done.Add(a); else said.Add(problem); }
+        if (done.Count > 0) said.Insert(0, "Connected: " + string.Join(", ", done.Select(a => a.Name)) + ". Restart them if they're open.");
+        said.AddRange(done.Where(a => a.Note != "").Select(a => a.Note)); Say(string.Join(" ", said));
+    }
+
     void BuildApps(RadioButton every, RadioButton chosen, FrameworkElement box, Panel list)
     {
         Action fill = null;
@@ -428,7 +479,6 @@ public class MainWindow : Window
     void BuildWord(CheckBox auto, Panel wordBox, TextBox word)
     {
         word.Text = cfg.trigger ?? ""; word.TextChanged += delegate { cfg.trigger = word.Text.Trim(); Save(); };
-        wordBox.Visibility = auto.Visibility;                                  // both need the Claude Code hooks
         Action show = delegate { wordBox.IsEnabled = auto.IsChecked == true; wordBox.Opacity = wordBox.IsEnabled ? 1 : 0.4; };
         show(); OnSwitch(auto, show);
     }

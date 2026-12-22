@@ -66,6 +66,8 @@ public static class Setup
     {
         if (!quiet && MessageBox.Show("Remove Waitzilla from this computer?\n\nYour photos, songs, videos and fights are kept.", App, MessageBoxButton.OKCancel) != MessageBoxResult.OK) return 0;
         CloseApp();
+        string app = Path.Combine(dir, Exe);                                                     // take Waitzilla out of the AI agents' settings
+        if (File.Exists(app)) using (var p = Process.Start(new ProcessStartInfo(app, "--disconnect") { UseShellExecute = false })) p.WaitForExit(15000);
         var folders = new HashSet<string>();
         using (var zip = Payload()) foreach (var e in zip.Entries.Where(e => e.Name != ""))      // only files this installer put there
         {
