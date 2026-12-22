@@ -22,7 +22,16 @@ Waitzilla plays something fun on your screen while your AI coding agent works, a
 
 ## Install
 
-You need Windows 10 or 11. Nothing else has to be installed to build it: it uses the C# compiler that comes with Windows.
+You need Windows 10 or 11.
+
+1. Download [**Waitzilla-Setup.exe**](https://github.com/AbdulRahmanongithub/waitzilla/releases/latest/download/Waitzilla-Setup.exe).
+2. Open it and press **Install**. It doesn't need administrator rights.
+
+The installer isn't signed, so Windows may show an "unknown publisher" warning. If you'd rather not run it, build Waitzilla yourself.
+
+### Build it yourself
+
+Nothing else has to be installed: it uses the C# compiler that comes with Windows.
 
 ```powershell
 git clone https://github.com/AbdulRahmanongithub/waitzilla.git waitzilla
