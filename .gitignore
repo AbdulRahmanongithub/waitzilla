@@ -1,0 +1,11 @@
+# Your own settings, photos, videos and songs
+config*.json
+characters/
+clips/
+music/*
+!music/zz-original-beat.wav
+!music/zz-polka-cat.wav
+
+# Built files
+*.exe
+dist/
