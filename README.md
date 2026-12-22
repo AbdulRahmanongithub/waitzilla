@@ -24,8 +24,46 @@ Waitzilla plays something fun on your screen while your AI coding agent works, a
 
 You need Windows 10 or 11.
 
+### The easy way: let your AI do it
+
+Copy this, paste it into your AI coding agent (such as Claude Code) and send it:
+
+```text
+Install Waitzilla for me by following its README: https://github.com/AbdulRahmanongithub/waitzilla
+```
+
+When Waitzilla opens and asks whether to play while your AI works, press **Yes**. Then restart your AI agent and send it a message. The fight starts!
+
+The AI has to be able to run commands on your computer. A chat website can't install it, so use the steps below instead.
+
+<details>
+<summary><b>Steps for the AI agent</b></summary>
+
+1. Check that this is Windows 10 or 11. Waitzilla doesn't run on Mac or Linux, so stop and say so there.
+2. Tell the user you're about to download and install Waitzilla from this repository's releases page, that the installer isn't signed, and that it needs no administrator rights. Go on only if they agree. If they'd rather not use the installer, follow "Build it yourself" below.
+3. Run this in PowerShell:
+
+   ```powershell
+   $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
+   [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
+   $setup = Join-Path $env:TEMP 'Waitzilla-Setup.exe'
+   Invoke-WebRequest -UseBasicParsing 'https://github.com/AbdulRahmanongithub/waitzilla/releases/latest/download/Waitzilla-Setup.exe' -OutFile $setup
+   $p = Start-Process $setup -ArgumentList '/quiet' -PassThru -Wait
+   if ($p.ExitCode -ne 0) { throw 'Waitzilla did not install.' }
+   Start-Process "$env:LOCALAPPDATA\Programs\Waitzilla\Waitzilla.exe"
+   ```
+
+4. Tell the user to press **Yes** in the Waitzilla window to connect their AI agents. Don't press it for them, and don't edit the agents' settings yourself.
+5. Tell them to restart their AI agent and send a message. In Codex, they also need to type `/hooks` and trust Waitzilla.
+
+</details>
+
+### Install it yourself
+
 1. Download [**Waitzilla-Setup.exe**](https://github.com/AbdulRahmanongithub/waitzilla/releases/latest/download/Waitzilla-Setup.exe).
 2. Open it and press **Install**. It doesn't need administrator rights.
+3. Press **Open Waitzilla**, then **Yes** to connect your AI agents.
+4. Restart your AI agent and send it a message.
 
 The installer isn't signed, so Windows may show an "unknown publisher" warning. If you'd rather not run it, build Waitzilla yourself.
 
