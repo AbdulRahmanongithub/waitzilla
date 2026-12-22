@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Waitzilla">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B6BF0"/><stop offset="1" stop-color="#1B2F8F"/></linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5BF0A8"/><stop offset="1" stop-color="#1FBF85"/></linearGradient>
+    <clipPath id="tile"><rect width="512" height="512" rx="116"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="url(#sky)"/>
+    <g fill="#FFB800" stroke="#FFB800" stroke-width="18" stroke-linejoin="round">
+      <path d="M110 190 L112 92 L196 140 Z"/><path d="M196 138 L256 42 L316 138 Z"/><path d="M402 190 L400 92 L316 140 Z"/>
+    </g>
+    <path d="M58 530 V300 C58 180 140 112 256 112 S454 180 454 300 V530 Z" fill="url(#skin)"/>
+    <circle cx="172" cy="244" r="66" fill="#fff"/><circle cx="340" cy="244" r="66" fill="#fff"/>
+    <circle cx="186" cy="244" r="34" fill="#14213D"/><circle cx="198" cy="231" r="11" fill="#fff"/>
+    <path d="M340 204 V246 L368 262" fill="none" stroke="#14213D" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M104 344 H408 Q408 470 256 470 T104 344 Z" fill="#14213D" stroke="#14213D" stroke-width="20" stroke-linejoin="round"/>
+    <path d="M148 362 L202 424 L256 368 L310 424 L364 362" fill="none" stroke="#fff" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

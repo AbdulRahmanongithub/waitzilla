@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" width="112" alt="">
+
 # Waitzilla
 
 **Your AI is working. You shouldn't be bored.**
