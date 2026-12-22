@@ -154,7 +154,7 @@ public class MainWindow : Window
     // The cat and the fight have songs made for them. Swaps only between the app's own songs, never one the user added.
     void OwnSong(string made)
     {
-        string now = Path.GetFileName(cfg.SongPath() ?? ""), to = made ?? SampleSong;
+        string now = Path.GetFileName(cfg.SongPath() ?? ""), to = made != null && File.Exists(Path.Combine(Config.Music, made)) ? made : SampleSong;
         if (!now.StartsWith("zz-") && !cfg.clips.Any(v => v.song == now)) return;
         if (Dance.IsFight(cfg)) try { to = FightSong.Make(Fight.Order(cfg)); } catch (IOException x) { Say("Couldn't make the fight sounds: " + x.Message); return; }
         if (now == to || !File.Exists(Path.Combine(Config.Music, to))) return;

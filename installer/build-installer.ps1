@@ -4,7 +4,7 @@ $root = Split-Path $PSScriptRoot; $dist = Join-Path $root 'dist'; $work = Join-P
 & (Join-Path $root 'build.cmd'); if ($LASTEXITCODE) { throw 'The app did not build.' }
 [void](New-Item -ItemType Directory -Force $dist, "$work\files\music")
 # Only the app and its own sample content: never config.json, uploaded photos or added songs.
-Copy-Item "$root\Waitzilla.exe", "$root\waitzilla.ps1", "$root\start.cmd", "$root\stop.cmd" "$work\files"; Copy-Item "$root\builtin" "$work\files" -Recurse; Copy-Item "$root\music\zz-original-beat.wav", "$root\music\zz-polka-cat.wav" "$work\files\music"
+Copy-Item "$root\Waitzilla.exe", "$root\waitzilla.ps1", "$root\start.cmd", "$root\stop.cmd" "$work\files"; Copy-Item "$root\builtin" "$work\files" -Recurse; Copy-Item "$root\music\zz-original-beat.wav" "$work\files\music"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory("$work\files", "$work\payload.zip")
 $f = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"

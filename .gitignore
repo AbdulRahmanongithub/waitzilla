@@ -4,7 +4,6 @@ characters/
 clips/
 music/*
 !music/zz-original-beat.wav
-!music/zz-polka-cat.wav
 
 # Built files
 *.exe

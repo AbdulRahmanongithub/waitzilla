@@ -25,7 +25,7 @@ Waitzilla plays something fun on your screen while your AI coding agent works, a
 You need Windows 10 or 11. Nothing else has to be installed to build it: it uses the C# compiler that comes with Windows.
 
 ```powershell
-git clone <this repository> waitzilla
+git clone https://github.com/AbdulRahmanongithub/waitzilla.git waitzilla
 cd waitzilla
 .\build.cmd
 .\Waitzilla.exe
