@@ -15,7 +15,7 @@ Waitzilla plays something fun on your screen while your AI coding agent works, a
 - **Make your own fight.** Pick the scenes, their order and the colours, and save as many as you like.
 - **More animations:** Street party, Wheelchair duet, Cat vibe and others. Change the characters or use your own photos and GIFs.
 - **Add your own video.** A plain or green-screen background is removed, and the video's sound plays along.
-- **Add your own music**, or mute it.
+- **Add your own music**, choose which part of the song plays, or mute it.
 - **Your screen, your rules.** Choose its place and size, and which apps it shows in.
 
 ![The Edit tab](docs/edit.png)

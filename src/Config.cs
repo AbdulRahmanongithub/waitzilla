@@ -30,6 +30,8 @@ public class Config
     public List<VideoClip> clips = new List<VideoClip>();      // videos the user added
     public List<string> fight = new List<string>();   // the scenes of the stickman fight, in order; empty means the usual ones
     public Dictionary<string, Tweak> edits = new Dictionary<string, Tweak>();   // by animation id; only those the user changed
+    public Dictionary<string, SongPart> parts = new Dictionary<string, SongPart>();   // by song file; only songs that don't play whole
+    public SongPart Part(string file) { SongPart p; return file != null && parts.TryGetValue(file, out p) && p != null ? p : new SongPart(); }
     public Tweak Edit(string id) { Tweak t; return edits != null && edits.TryGetValue(id, out t) && t != null ? t : new Tweak(); }
     public string Dancer(int i) { return (string)typeof(Config).GetField("dancer" + (i + 1)).GetValue(this) ?? ""; }
     public void SetDancer(int i, string name) { typeof(Config).GetField("dancer" + (i + 1)).SetValue(this, name); }
@@ -71,6 +73,7 @@ public class Config
         try { c = new JavaScriptSerializer().Deserialize<Config>(File.ReadAllText(FilePath)) ?? new Config(); }
         catch (Exception) { c = new Config(); }
         if (c.edits == null) c.edits = new Dictionary<string, Tweak>();
+        if (c.parts == null) c.parts = new Dictionary<string, SongPart>();
         if (c.fights == null) c.fights = new List<CustomFight>();
         if (c.clips == null) c.clips = new List<VideoClip>();
         if (c.apps == null) c.apps = new List<string>();

@@ -19,6 +19,26 @@ public static class Media
         return Process.Start(p);
     }
 
+    static string Number(double v) { return v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture); }
+
+    // How loud the song is along its length, 0 to 1 in equal steps. Null without FFmpeg.
+    public static double[] Wave(string song, int steps)
+    {
+        try
+        {
+            var p = Ffmpeg("-i \"" + song + "\" -t 3600 -vn -ac 1 -ar 4000 -f s16le -"); var ms = new MemoryStream(); p.StandardOutput.BaseStream.CopyTo(ms); p.WaitForExit();
+            byte[] raw = ms.ToArray(); int n = raw.Length / 2; if (n < steps) return null; var w = new double[steps];
+            for (int i = 0; i < steps; i++)
+            {
+                int a = (int)((long)i * n / steps), b = (int)((long)(i + 1) * n / steps); double e = 0;
+                for (int j = a; j < b; j++) { double v = BitConverter.ToInt16(raw, j * 2) / 32768.0; e += v * v; }
+                w[i] = Math.Sqrt(e / Math.Max(1, b - a));
+            }
+            double top = w.Max(); if (top > 0) for (int i = 0; i < steps; i++) w[i] /= top; return w;
+        }
+        catch (System.ComponentModel.Win32Exception) { return null; }
+    }
+
     // Copies a picture into characters\<name>\ as one or more PNG frames. Returns the folder name.
     public static string ImportPicture(string source)
     {
@@ -218,11 +238,12 @@ public static class Media
     }
 
     // Estimates the tempo from the rhythm of loudness jumps. Returns 0 when it cannot tell.
-    public static double DetectBpm(string song)
+    public static double DetectBpm(string song) { return DetectBpm(song, new SongPart()); }
+    public static double DetectBpm(string song, SongPart part)
     {
         try
         {
-            var p = Ffmpeg("-i \"" + song + "\" -t 60 -ac 1 -ar 11025 -f s16le -");
+            var p = Ffmpeg("-ss " + Number(part.start) + " -i \"" + song + "\" -t " + Number(part.end > 0 ? Math.Min(60, part.end - part.start) : 60) + " -ac 1 -ar 11025 -f s16le -");
             var ms = new MemoryStream(); p.StandardOutput.BaseStream.CopyTo(ms); p.WaitForExit();
             byte[] raw = ms.ToArray(); const int Hop = 128; int n = raw.Length / 2 / Hop;
             if (n < 600) return 0;

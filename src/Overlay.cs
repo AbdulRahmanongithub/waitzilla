@@ -21,7 +21,7 @@ public class Overlay : Window
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out int pid);
 
     readonly Stage stage = new Stage();
-    readonly MediaPlayer player = new MediaPlayer();
+    readonly MediaPlayer player = new MediaPlayer(); readonly PartLoop part;
     readonly Stopwatch clock = Stopwatch.StartNew();
     readonly string[] shown = new string[Dance.MaxPeople];
     Config cfg; string song; DateTime read; double songLead; bool working = true, welcome = true, paused; double nextCheck;
@@ -31,7 +31,9 @@ public class Overlay : Window
         Title = "Waitzilla overlay"; WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
         Topmost = true; ShowInTaskbar = false; ShowActivated = false; ResizeMode = ResizeMode.NoResize; IsHitTestVisible = false; Opacity = 0;
         Content = stage;
-        player.MediaEnded += delegate { player.Position = TimeSpan.Zero; player.Play(); };
+        part = new PartLoop(player);
+        player.MediaOpened += delegate { part.Restart(); if (!paused) player.Play(); };
+        player.MediaEnded += delegate { part.Restart(); player.Play(); };
         Apply();
         SourceInitialized += delegate
         {
@@ -47,6 +49,7 @@ public class Overlay : Window
             player.Volume = cfg.mute ? 0 : Opacity * cfg.volume;
             if (!working && Opacity <= 0) { timer.Stop(); player.Close(); Close(); return; }
             if (paused != Opacity <= 0 && song != null) { paused = !paused; if (paused) player.Pause(); else player.Play(); }   // silent while hidden
+            if (song != null && !paused && part.Over) part.Restart();
             if (Opacity > 0) stage.Tick(t + Lead(t), cfg.bpm);
         };
         timer.Start();
@@ -73,8 +76,9 @@ public class Overlay : Window
         double w = stage.Dance.Wide * tall, h = tall * 1.28 + 14, fit = Math.Min(1.0, (a.Width - 20) / w);
         Width = w * fit; Height = h * fit;
         Left = a.Left + 10 + (a.Width - 20 - Width) * cfg.posX; Top = a.Top + (a.Height - Height) * cfg.posY;
-        string next = cfg.SongPath();
-        if (next != song) { song = next; player.Close(); if (song != null) { player.Open(new Uri(song)); player.Play(); paused = false; } }
+        string next = cfg.SongPath(); var now = cfg.Part(Path.GetFileName(next)); bool moved = now.start != part.Part.start || now.end != part.Part.end; part.Part = now;
+        if (next != song) { song = next; player.Close(); if (song != null) { paused = false; player.Open(new Uri(song)); } }   // plays once it is open
+        else if (moved && song != null) part.Restart();
     }
 
     // Is a chosen program in front? Waitzilla itself counts, so changes can be seen while editing.

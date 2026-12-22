@@ -48,6 +48,16 @@
         <StackPanel>
           <StackPanel x:Name="Songs"/>
           <Button x:Name="AddSong" Content="Add a song from my computer" Margin="0,2,0,0"/>
+          <StackPanel x:Name="PartBox" Margin="0,18,0,0">
+            <DockPanel><Button x:Name="WholeSong" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="Play the whole song" Height="30"/><TextBlock Text="Which part plays" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
+            <ContentControl x:Name="PartHost" Focusable="False" Margin="0,6,0,8"/>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="From" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBox x:Name="PartFrom" Width="76" AutomationProperties.Name="Song starts at"/>
+              <TextBlock Text="to" VerticalAlignment="Center" Margin="12,0,8,0"/><TextBox x:Name="PartTo" Width="76" AutomationProperties.Name="Song ends at"/>
+              <Button x:Name="PartPlay" Content="Listen" Margin="12,0,0,0" MinWidth="84" AutomationProperties.Name="Listen to this part"/>
+            </StackPanel>
+            <TextBlock x:Name="PartNote" Foreground="{StaticResource Soft}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+          </StackPanel>
           <StackPanel x:Name="Sound" Margin="0,8,0,0"/>
         </StackPanel>
       </ScrollViewer>

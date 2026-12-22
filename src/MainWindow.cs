@@ -27,7 +27,8 @@ public class MainWindow : Window
     readonly Stage stage = new Stage();
     readonly List<BitmapSource>[] cast = new List<BitmapSource>[Dance.MaxPeople];
     readonly Dictionary<string, Stage> thumbs = new Dictionary<string, Stage>();
-    readonly MediaPlayer preview = new MediaPlayer();
+    readonly MediaPlayer preview = new MediaPlayer(), probe = new MediaPlayer(); PartLoop part; readonly PartBar bar = new PartBar();
+    Button partPlay, wholeSong; TextBox partFrom, partTo; TextBlock partNote; Panel partBox; string partSong;
     readonly Stopwatch clock = Stopwatch.StartNew();
     readonly RadioButton[] tabs; readonly ScrollViewer[] pages;
     readonly Button addVideo, go, next; readonly TextBlock status, title, about; readonly TextBox danceName;
@@ -59,7 +60,9 @@ public class MainWindow : Window
         danceName.TextChanged += delegate { Rename(); };
         ((Button)get("AddSong")).Click += delegate { AddSong(); };
         var box = (Border)get("StageBox"); box.Drop += (s, e) => DropOn(e, FirstEmptyRole());
-        preview.MediaEnded += delegate { StopPreview(); };
+        preview.MediaEnded += delegate { StopPreview(); }; part = new PartLoop(preview);
+        preview.MediaOpened += delegate { if (playing != null) { part.Restart(); preview.Play(); } };
+        partBox = (Panel)get("PartBox"); partPlay = (Button)get("PartPlay"); wholeSong = (Button)get("WholeSong"); partFrom = (TextBox)get("PartFrom"); partTo = (TextBox)get("PartTo"); partNote = (TextBlock)get("PartNote"); ((ContentControl)get("PartHost")).Content = bar; BuildPart();
 
         BuildSettings((Panel)get("Sound"), (Panel)get("Look"), (Panel)get("Timing"), (CheckBox)get("Mute"), (CheckBox)get("Auto"));
         BuildApps((RadioButton)get("Everywhere"), (RadioButton)get("Chosen"), (FrameworkElement)get("AppBox"), (Panel)get("Apps"));
@@ -76,7 +79,7 @@ public class MainWindow : Window
         var watch = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
         watch.Tick += delegate { ShowDancing(Launcher.Dancing); }; watch.Start();
         ShowDancing(Launcher.Dancing);
-        Closed += delegate { preview.Close(); };
+        Closed += delegate { preview.Close(); probe.Close(); };
     }
 
     static object Embedded(string name, ResourceDictionary theme = null)
@@ -110,6 +113,8 @@ public class MainWindow : Window
     void Animate()
     {
         double t = clock.Elapsed.TotalSeconds; stage.Tick(t, cfg.bpm);
+        if (playing != null && part.Over) StopPreview();
+        double head = playing != null && playing == partSong ? preview.Position.TotalSeconds : -1; if (head != bar.Head) { bar.Head = head; bar.InvalidateVisual(); }
         if (tab == 0) foreach (var x in thumbs) if (((FrameworkElement)x.Value.Tag).IsMouseOver) x.Value.Tick(t, cfg.bpm);   // cards move only under the pointer
     }
 
@@ -189,7 +194,7 @@ public class MainWindow : Window
     }
     void RemoveClip(VideoClip v)
     {
-        StopPreview(); cfg.dance = Dance.All[0].Id; OwnSong(null); cfg.clips.Remove(v); cfg.edits.Remove(v.id); cfg.Save(); v.Delete(); ShowDance(true); ShowSongs(); tabs[0].IsChecked = true; Say("Video deleted.");
+        StopPreview(); cfg.dance = Dance.All[0].Id; OwnSong(null); cfg.clips.Remove(v); cfg.edits.Remove(v.id); if (v.song != null) cfg.parts.Remove(v.song); cfg.Save(); v.Delete(); ShowDance(true); ShowSongs(); tabs[0].IsChecked = true; Say("Video deleted.");
     }
 
     // ---- the user's own fights
@@ -352,14 +357,65 @@ public class MainWindow : Window
             DockPanel.SetDock(play, Dock.Right); row.Children.Add(play);
             var label = Text(name, "Ink", true); label.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(label);
             var card = new RadioButton { Style = (Style)Res("Card"), GroupName = "Songs", Content = row, Padding = new Thickness(12, 4, 6, 4), Margin = new Thickness(0, 0, 0, 8), IsChecked = f == current };
-            AutomationProperties.SetName(card, name); card.Checked += delegate { cfg.song = f; Save(); MatchSpeed(); };
+            AutomationProperties.SetName(card, name); card.Checked += delegate { cfg.song = f; Save(); ShowPart(); MatchSpeed(); };
             songs.Children.Add(card);
         }
+        ShowPart();
     }
-    void Listen(string file, Button b)
+    void Listen(string file, Button b) { var p = cfg.Part(file); Listen(file, b, p.start, p.end); }
+    void Listen(string file, Button b, double from, double to)
     {
-        StopPreview(); playing = file; playButton = b; b.Content = "Pause";
-        preview.Open(new Uri(Path.Combine(Config.Music, file))); preview.Volume = cfg.volume; preview.Play();
+        StopPreview(); playing = file; playButton = b; b.Content = "Pause"; part.Part = new SongPart { start = from, end = to };
+        preview.Volume = cfg.volume; preview.Open(new Uri(Path.Combine(Config.Music, file)));      // plays once it is open
+    }
+
+    // ---- which part of the song plays
+    void BuildPart()
+    {
+        probe.MediaOpened += delegate
+        {
+            if (partSong == null || !probe.NaturalDuration.HasTimeSpan) return;
+            bar.Length = Math.Floor(probe.NaturalDuration.TimeSpan.TotalSeconds * 10) / 10; probe.Close(); var p = cfg.Part(partSong);
+            bar.From = Math.Max(0.0, Math.Min(p.start, bar.Length - SongPart.Shortest)); bar.To = p.end > 0 ? Math.Min(bar.Length, Math.Max(p.end, bar.From + SongPart.Shortest)) : bar.Length; PartText();
+        };
+        bar.Moved += PartText;
+        bar.FromSet += delegate { SavePart(); Listen(partSong, partPlay); };                                   // hear how it starts
+        bar.ToSet += delegate { SavePart(); Listen(partSong, partPlay, Math.Max(bar.From, bar.To - 3), bar.To); };   // hear how it ends
+        partPlay.Click += delegate { if (playing == partSong && playButton == partPlay) StopPreview(); else if (partSong != null) Listen(partSong, partPlay); };
+        wholeSong.Click += delegate { bar.From = 0; bar.To = bar.Length; SavePart(); PartText(); Say("The whole song will play."); };
+        foreach (var box in new[] { partFrom, partTo })
+        {
+            var b = box; b.LostKeyboardFocus += delegate { TypedPart(); }; b.KeyDown += (o, e) => { if (e.Key == Key.Enter) { TypedPart(); e.Handled = true; } };
+        }
+    }
+    void ShowPart()
+    {
+        string now = Path.GetFileName(cfg.SongPath() ?? ""); partBox.Visibility = now == "" ? Visibility.Collapsed : Visibility.Visible;
+        if (now == partSong) return; partSong = now == "" ? null : now; bar.Length = 0; bar.Wave = null; PartText(); if (partSong == null) return;
+        string path = Path.Combine(Config.Music, now); probe.Close(); probe.Open(new Uri(path));
+        ThreadPool.QueueUserWorkItem(delegate { var w = Media.Wave(path, 240); Dispatcher.BeginInvoke(new Action(delegate { if (partSong == now) { bar.Wave = w; bar.InvalidateVisual(); } })); });
+    }
+    void PartText()
+    {
+        bool can = bar.Length > SongPart.Shortest, whole = bar.From <= 0 && bar.To >= bar.Length; bar.InvalidateVisual();
+        partFrom.IsEnabled = partTo.IsEnabled = can; wholeSong.Visibility = can && !whole ? Visibility.Visible : Visibility.Hidden;
+        partFrom.Text = can ? SongPart.Clock(bar.From) : ""; partTo.Text = can ? SongPart.Clock(bar.To) : "";
+        bool follows = partSong != null && (partSong.StartsWith(FightSong.Prefix) || cfg.clips.Any(v => v.song == partSong));
+        partNote.Text = !can ? "" : (whole ? "Drag the two ends to choose a part. " : "This part repeats: " + (bar.To - bar.From < 60 ? (bar.To - bar.From).ToString("0.#") + " seconds. " : SongPart.Clock(bar.To - bar.From) + " minutes. ")) + (follows ? (partSong.StartsWith(FightSong.Prefix) ? "The fight" : "The video") + " follows the part you choose." : "");
+    }
+    void SavePart()
+    {
+        if (partSong == null || bar.Length <= 0) return; bool toEnd = bar.To >= bar.Length;
+        if (bar.From <= 0 && toEnd) cfg.parts.Remove(partSong); else cfg.parts[partSong] = new SongPart { start = bar.From, end = toEnd ? 0 : bar.To };
+        Save();
+    }
+    void TypedPart()
+    {
+        if (bar.Length <= 0 || (partFrom.Text == SongPart.Clock(bar.From) && partTo.Text == SongPart.Clock(bar.To))) return;
+        double a = SongPart.Read(partFrom.Text), b = SongPart.Read(partTo.Text);
+        string problem = a < 0 || b < 0 ? "Type times like 1:05." : a > bar.Length - SongPart.Shortest || b - a < SongPart.Shortest ? "The part has to be at least " + SongPart.Shortest + " seconds long, inside the song." : null;
+        if (problem != null) { PartText(); Say(problem); return; }
+        bar.From = a; bar.To = Math.Min(bar.Length, b); SavePart(); PartText(); Say("Saved.");
     }
     void StopPreview() { if (playing == null) return; preview.Stop(); preview.Close(); playButton.Content = "Listen"; playing = null; }
     void AddSong()
@@ -371,10 +427,10 @@ public class MainWindow : Window
     void MatchSpeed()
     {
         string path = cfg.SongPath(); if (path == null) { Say("Add a song first."); return; }
-        Say("Finding the beat...");
+        Say("Finding the beat..."); var chosen = cfg.Part(Path.GetFileName(path));
         ThreadPool.QueueUserWorkItem(delegate
         {
-            double bpm = Media.DetectBpm(path);
+            double bpm = Media.DetectBpm(path, chosen);
             Dispatcher.BeginInvoke(new Action(delegate
             {
                 if (cfg.SongPath() != path) return;
