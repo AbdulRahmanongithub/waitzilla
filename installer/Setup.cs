@@ -13,8 +13,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Waitzilla Setup")]
 [assembly: AssemblyProduct("Waitzilla")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 // Installs Waitzilla for the current user, without administrator rights. A copy of this program is the uninstaller.
 //   /quiet        no window     /dir=<folder>  install somewhere else     /uninstall  remove the app
@@ -56,7 +56,7 @@ public static class Setup
         Shortcut(Menu); if (desktop) Shortcut(Desk);
         using (var k = Registry.CurrentUser.CreateSubKey(Key))
         {
-            k.SetValue("DisplayName", App); k.SetValue("DisplayVersion", "1.0.0"); k.SetValue("DisplayIcon", Path.Combine(dir, Exe)); k.SetValue("InstallLocation", dir);
+            k.SetValue("DisplayName", App); k.SetValue("DisplayVersion", "1.1.0"); k.SetValue("DisplayIcon", Path.Combine(dir, Exe)); k.SetValue("InstallLocation", dir);
             k.SetValue("UninstallString", "\"" + Path.Combine(dir, Remover) + "\""); k.SetValue("QuietUninstallString", "\"" + Path.Combine(dir, Remover) + "\" /quiet");
             k.SetValue("EstimatedSize", (int)(size / 1024)); k.SetValue("NoModify", 1); k.SetValue("NoRepair", 1);
         }
